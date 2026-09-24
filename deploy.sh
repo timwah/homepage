@@ -24,7 +24,7 @@ trap 'rm -rf "$BUILD"' EXIT
 
 VERSION=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
 
-cp index.html script.js favicon.svg jbm.woff2 jbm-italic.woff2 _headers robots.txt sw.js "$BUILD/"
+cp index.html script.js favicon.svg og.png apple-touch-icon.png jbm.woff2 jbm-italic.woff2 _headers robots.txt sw.js "$BUILD/"
 
 # macOS BSD sed needs the '' arg after -i.
 sed -i '' "s/__VERSION__/$VERSION/g" "$BUILD/sw.js"

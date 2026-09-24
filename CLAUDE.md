@@ -26,6 +26,11 @@ that aren't obvious from the code.
 - `jbm.woff2` / `jbm-italic.woff2` — self-hosted JetBrains Mono
   (Latin subset, variable weight 400–500).
 - `favicon.svg` — wireframe torus echoing the WebGL form.
+- `og.png` (1200×630) / `apple-touch-icon.png` (180×180) — link-preview
+  card + icon (iMessage, Slack, etc.). Generated from `og/*.html` by
+  `./og/render.sh` (headless Chrome; the card reuses `script.js` with
+  reduced motion forced). Re-run if copy or `--accent` changes — the
+  `og/` sources carry their own copy of the accent.
 - `_headers` — Cloudflare Pages cache + security headers (immutable
   1-year cache on fonts, short cache on HTML).
 - `robots.txt` — explicit allow.

@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Source for og.png (1200×630 link-preview card). Not deployed.
+     Regenerate with ./og/render.sh after changing copy or accent. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400 500; src: url('../jbm.woff2') format('woff2'); }
+  @font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 400 500; src: url('../jbm-italic.woff2') format('woff2'); }
+  :root { --accent: #7c7cf0; --bg: #0a0a0a; --fg: #ededed; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); width: 1200px; height: 630px; overflow: hidden; }
+  body { font-family: "JetBrains Mono", monospace; }
+  #bg { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .card { position: absolute; left: 88px; bottom: 80px; }
+  h1 { margin: 0; font-size: 96px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+  p { margin: 20px 0 0; font-size: 36px; font-style: italic; opacity: 0.8; }
+  .url { position: absolute; right: 88px; bottom: 88px; font-size: 26px; color: var(--accent); }
+</style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="card"><h1>Tim Robles</h1><p>Data &amp; AI leader</p></div>
+  <div class="url">timrobles.xyz</div>
+  <script type="module" src="../script.js"></script>
+</body>
+</html>
