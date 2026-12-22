@@ -18,6 +18,9 @@ if ! command -v wrangler >/dev/null 2>&1; then
   exit 1
 fi
 
+# Speed gate: a slower page doesn't ship. See check.py.
+./check.py
+
 # Stage a build dir so we can inject the version without mutating sources.
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT

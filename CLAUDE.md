@@ -33,8 +33,14 @@ that aren't obvious from the code.
   `og/` sources carry their own copy of the accent.
 - `_headers` — Cloudflare Pages cache + security headers (immutable
   1-year cache on fonts, short cache on HTML).
+- `preview.html` — local-only Phone/Desktop preview frames, plus a Rotate
+  mode (drag sideways to scrub the spin, read off `baseRotY` in degrees).
+  Its opening angle is copied from `script.js`; keep them in step. Not in
+  `deploy.sh`'s file list, so it never ships.
 - `robots.txt` — explicit allow.
-- `deploy.sh` — wrangler-based explicit deploy.
+- `check.py` — the speed check (see "Speed" below). Not deployed.
+- `deploy.sh` — wrangler-based explicit deploy. Runs `check.py` first and
+  stops if it fails.
 
 ## Don't break these
 
@@ -57,11 +63,25 @@ that aren't obvious from the code.
 - **`--accent` CSS variable is the single source of truth for color.**
   It drives both the WebGL torus (read at runtime in script.js) and
   the SVG fallback. Don't hard-code accent hex values anywhere else.
-- **Page weight budget: ~250 KB** (HTML ~7KB + fonts ~64KB + script
-  ~5KB + three.js ~170KB gzipped). Keep additions light.
+- **Speed is the top priority.** How fast the page loads and shows
+  content outranks any visual effect. See "Speed" below.
 - **Apex is canonical.** `www.timrobles.xyz` 301-redirects to
   `timrobles.xyz` via a Cloudflare Redirect Rule. `<link rel="canonical">`
   in `index.html` agrees. Don't add www as a Pages custom domain.
+
+## Speed
+
+Run `./check.py` after every change to anything the page loads, before
+calling the change done, and report the result. It enforces:
+
+- Size over the wire: HTML 3.5 KB, script 5 KB, fonts 20 KB, 28 KB total.
+- Nothing from another origin, and nothing that blocks the first paint.
+- Lighthouse on a simulated phone (median of 3): first content within
+  1.0 s, main content within 1.5 s, no layout shift.
+
+If it fails, make the page faster. Don't raise a limit unless Tim agrees.
+CPU time and the overall score only warn, because they vary with how busy
+the computer is. Animation smoothness isn't measured; check it by eye.
 
 ## Workflow
 
@@ -71,7 +91,8 @@ Local preview:
 python3 -m http.server 8765
 ```
 
-Open http://localhost:8765 — DeviceOrientation needs HTTPS in the wild
+Open http://localhost:8765 (or `/preview.html` for the site in a phone
+frame, with a Desktop switch) — DeviceOrientation needs HTTPS in the wild
 but localhost is exempt.
 
 Deploy to production:
@@ -91,8 +112,12 @@ project name is `timrobles-home` on Cloudflare account
 - Italics for roles and descriptors ("Senior Director of Engineering,
   Data"). Bold (weight 500) for company/project names.
 - Section labels: 12px uppercase, 0.08em tracking, 50% opacity.
-- Content card: translucent (rgba(10,10,10,0.06)) with subtle blur,
+- Content card: translucent (rgba(10,10,10,0.6)) with subtle blur,
   faint hairline border.
+- Torus is lines only: never fill it or hide the far side. One light fixed
+  in view space tints the lines as they turn; lines facing the viewer are
+  stronger, far lines dimmer but still visible. Lines add light where
+  they cross.
 - Torus is anchored upper-left, scaled to feel abstract (extends past
   the viewport edges).
 - Mouse parallax = position offset, NOT rotation. Max ±0.07 world units

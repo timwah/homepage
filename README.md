@@ -61,9 +61,9 @@ Optimizations applied:
 - `_headers` sets immutable 1-year cache on woff2 fonts, short cache on
   HTML so updates propagate quickly
 
-Page weight after first paint: HTML ~7 KB + 2 fonts ~64 KB + script.js
-~9 KB. Everything served from the same origin, no third-party requests.
-Total transfer well under 100 KB.
+Total transfer is about 26 KB, all from the same origin. `./check.py`
+enforces size and load-time limits, and `deploy.sh` won't ship a page that
+fails it.
 
 ## Deployment — getting this live on timrobles.xyz
 
