@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  Local-only preview: the site in a phone frame and at full width, in one
+  tab. Run `python3 -m http.server 8765` and open /preview.html.
+  Not in deploy.sh's file list, so it never ships.
+
+  Rotate: drag sideways to scrub the torus along its own spin, through
+  window.torusTurn in script.js. The readout is baseRotY in degrees.
+
+  Layout answers to width, so the 390px frame lays out as a phone does.
+  It is still this computer's browser: touch input, Safari quirks and real
+  phone performance need a real phone.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      flex-direction: column;
+      background: #1b1b1d;
+      color: #ededed;
+      font: 13px/1.4 ui-monospace, Menlo, monospace;
+      color-scheme: dark;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #333;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      padding: 5px 14px;
+      background: none;
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] { background: #ededed; color: #0a0a0a; }
+    #note, #angle { opacity: 0.7; margin-left: 6px; }
+    #rotate { margin-left: auto; }
+    main { position: relative; flex: 1; min-height: 0; }
+    /* visibility, not display: a display:none frame has zero size, which
+       would break the torus layout inside it. */
+    .panel { position: absolute; inset: 0; display: flex; overflow: auto; }
+    .panel.off { visibility: hidden; }
+    iframe { display: block; border: 0; background: #0a0a0a; }
+    #desk { width: 100%; height: 100%; }
+    .phone {
+      flex: none;
+      margin: 20px auto;
+      width: 414px;
+      height: 868px;
+      border: 12px solid #000;
+      border-radius: 46px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px #444;
+    }
+    #phone { width: 390px; height: 844px; }
+    /* Sits over the frames while rotating, so drags don't reach the page. */
+    #drag { position: absolute; inset: 0; cursor: ew-resize; touch-action: none; }
+    #drag[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <button data-view="phone">Phone</button>
+    <button data-view="desk">Desktop</button>
+    <span id="note"></span>
+    <span id="angle" role="status"></span>
+    <button id="rotate" aria-pressed="false">Rotate</button>
+    <button id="restart">Restart</button>
+  </header>
+  <main>
+    <div class="panel" id="phone-panel"><div class="phone"><iframe id="phone" title="Phone" src="index.html"></iframe></div></div>
+    <div class="panel" id="desk-panel"><iframe id="desk" title="Desktop" src="index.html"></iframe></div>
+    <div id="drag" hidden></div>
+  </main>
+  <script>
+    const views = { phone: '390 × 844', desk: 'full window' };
+
+    function show(view) {
+      for (const v in views) {
+        document.getElementById(v + '-panel').classList.toggle('off', v !== view);
+        document.querySelector(`[data-view="${v}"]`).setAttribute('aria-pressed', v === view);
+      }
+      document.getElementById('note').textContent = views[view];
+      history.replaceState(null, '', '#' + view); // a reload keeps the view
+    }
+
+    // Reload both frames with the torus back at its opening angle.
+    function restart() {
+      setRotating(false);
+      sessionStorage.removeItem('torusStart');
+      for (const v in views) document.getElementById(v).contentWindow.location.reload();
+    }
+
+    // ── Rotate by hand, on the one axis the torus spins on ──────
+    const OPENING = 168; // degrees; baseRotY in script.js
+    const dragEl = document.getElementById('drag');
+    let turn = OPENING;
+    let lastX = null;
+
+    function applyTurn(on) {
+      for (const v in views) {
+        document.getElementById(v).contentWindow.torusTurn = on ? turn * Math.PI / 180 : undefined;
+      }
+      document.getElementById('angle').textContent = on ? `turn ${Math.round(turn) % 360}°` : '';
+    }
+
+    function setRotating(on) {
+      turn = OPENING;
+      lastX = null;
+      dragEl.hidden = !on;
+      document.getElementById('rotate').setAttribute('aria-pressed', on);
+      applyTurn(on);
+    }
+
+    dragEl.onpointerdown = (e) => {
+      dragEl.setPointerCapture(e.pointerId);
+      lastX = e.clientX;
+    };
+    dragEl.onpointermove = (e) => {
+      if (lastX === null) return;
+      turn = (turn + (e.clientX - lastX) * 0.3 + 360) % 360;
+      lastX = e.clientX;
+      applyTurn(true);
+    };
+    dragEl.onpointerup = dragEl.onpointercancel = () => { lastX = null; };
+    document.getElementById('rotate').onclick = () => setRotating(dragEl.hidden);
+
+    for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => show(b.dataset.view);
+    document.getElementById('restart').onclick = restart;
+    show(location.hash === '#desk' ? 'desk' : 'phone');
+  </script>
+</body>
+</html>

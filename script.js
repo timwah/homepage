@@ -14,22 +14,48 @@ function bootstrap() {
   const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#7c7cf0';
   const [aR, aG, aB] = hexToRgb(accentHex);
   const ALPHA = 0.55;
+  const TORUS_R = 1, TORUS_r = 0.32;
 
   // ── Shaders ───────────────────────────────────────────────────
+  // Lines only, no filled surface. Each wire is tinted by how the torus
+  // surface beneath it faces a light fixed in view space (upper right, in
+  // front), so highlights and shade slide along the wires as it turns.
   const vs = `
     attribute vec3 a_pos;
     uniform mat4 u_proj;
     uniform mat4 u_mv;
+    varying vec3 v_normal;
+    varying vec3 v_view;
     void main() {
-      gl_Position = u_proj * u_mv * vec4(a_pos, 1.0);
+      // Surface normal: away from the nearest point on the tube's center ring.
+      vec3 n = a_pos - vec3(normalize(a_pos.xy) * ${TORUS_R.toFixed(3)}, 0.0);
+      vec4 viewPos = u_mv * vec4(a_pos, 1.0);
+      v_normal = mat3(u_mv) * n;
+      v_view = -viewPos.xyz;
+      gl_Position = u_proj * viewPos;
     }
   `;
   const fs = `
     precision mediump float;
     uniform vec4 u_color;
+    varying vec3 v_normal;
+    varying vec3 v_view;
     void main() {
+      vec3 n = normalize(v_normal);
+      vec3 l = normalize(vec3(0.45, 0.4, 0.8));
+      vec3 v = normalize(v_view);
+      vec3 h = normalize(l + v);
+      float diffuse = dot(n, l) * 0.5 + 0.5; // wrapped, for a soft falloff
+      float spec = pow(max(dot(n, h), 0.0), 16.0);
+      // "burn": squaring deepens the shaded side; the 0.5 floor keeps the
+      // far lines visible through the near ones
+      vec3 c = u_color.rgb * mix(0.5, 1.15, diffuse * diffuse);
+      c = mix(c, vec3(1.0), 0.5 * spec); // highlights lift toward white
+      // Separate near from far: wires on the side facing the viewer are
+      // boosted, wires seen through the torus are held back but visible.
+      float a = u_color.a * mix(0.75, 1.45, smoothstep(-0.2, 0.3, dot(n, v)));
       // premultiplied alpha for correct compositing with the page background
-      gl_FragColor = vec4(u_color.rgb * u_color.a, u_color.a);
+      gl_FragColor = vec4(min(c, 1.0) * a, a);
     }
   `;
   const prog = makeProgram(gl, vs, fs);
@@ -38,8 +64,9 @@ function bootstrap() {
 
   // ── Geometric form ────────────────────────────────────────────
   // To change the form, replace makeTorusWireframe with another
-  // procedural generator returning {positions, indices}.
-  const { positions, indices } = makeTorusWireframe(1, 0.32, 16, 80);
+  // procedural generator returning {positions, indices}, and update the
+  // torus-specific normal in the vertex shader.
+  const { positions, indices } = makeTorusWireframe(TORUS_R, TORUS_r, 16, 80);
 
   const posBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
@@ -60,7 +87,8 @@ function bootstrap() {
   gl.uniform4f(uColor, aR, aG, aB, ALPHA);
 
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // "Linear dodge": lines add light where they cross, so lit areas glow.
+  gl.blendFunc(gl.ONE, gl.ONE);
   gl.clearColor(0, 0, 0, 0);
 
   // ── Scene constants ───────────────────────────────────────────
@@ -68,7 +96,9 @@ function bootstrap() {
   const CAMERA_Z = 10;
   const NEAR = 0.1, FAR = 100;
   const baseRotX = 0.55;
-  const baseRotY = -0.2;
+  // Opening pose: the hole frames the text and the lit side fills the open
+  // right of the page. Also the static frame for reduced motion.
+  const baseRotY = 168 * Math.PI / 180;
 
   let basePosX = 0, basePosY = 0;
   let scale = 1;
@@ -152,13 +182,20 @@ function bootstrap() {
     if (visible && rafId == null) rafId = requestAnimationFrame(loop);
   });
 
+  // Each visit opens on baseRotY. The start time is kept per tab so a
+  // reload (including the service worker's auto-reload) carries on from
+  // the current angle instead of jumping back.
+  let startTime = Date.now();
+  try {
+    startTime = Number(sessionStorage.getItem('torusStart')) || startTime;
+    sessionStorage.setItem('torusStart', startTime);
+  } catch { /* storage blocked: just start from the opening pose */ }
+
   function loop() {
     rafId = null;
     if (!visible) return;
 
-    // Wall-clock time so the rotation continues across page reloads
-    // instead of resetting to baseRotY on every load.
-    const t = Date.now() / 1000;
+    const t = (Date.now() - startTime) / 1000;
     const linearAngle = (t / 420) * Math.PI * 2;
     const eased = Math.sin(t / 45 * Math.PI * 2) * 0.06;
     const rotY = baseRotY + linearAngle + eased;
@@ -166,7 +203,8 @@ function bootstrap() {
     currentX += (targetX - currentX) * 0.05;
     currentY += (targetY - currentY) * 0.05;
 
-    drawFrame(baseRotX, rotY, basePosX + currentX, basePosY + currentY);
+    // preview.html sets window.torusTurn to scrub the spin; unset on the site.
+    drawFrame(baseRotX, window.torusTurn ?? rotY, basePosX + currentX, basePosY + currentY);
 
     rafId = requestAnimationFrame(loop);
   }
