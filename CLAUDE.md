@@ -45,7 +45,10 @@ that aren't obvious from the code.
 - `check.py` — the speed and accessibility check (see "Speed" below). Not
   deployed.
 - `deploy.sh` — wrangler-based explicit deploy. Runs `check.py` first and
-  stops if it fails.
+  stops if it fails. Refuses uncommitted changes and anything that isn't
+  the latest `main` on GitHub, then runs `verify.sh`.
+- `verify.sh` — is production current? Builds GitHub's `main` and compares
+  every live file with it. Run it anytime.
 
 ## Don't break these
 
@@ -62,6 +65,8 @@ that aren't obvious from the code.
   Don't manually edit `VERSION` in `sw.js`. SW registration is skipped
   on `localhost` / `127.0.0.1` so dev edits never get masked by SW
   cache — only production has SW caching.
+- **Never deploy without pushing to `main` first.** `deploy.sh` enforces it;
+  don't work around it.
 - **Don't auto-deploy on git push.** Tim runs `./deploy.sh` manually
   when he wants changes live. Git is decoupled from deploys
   intentionally so incremental commits don't ship.

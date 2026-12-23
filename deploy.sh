@@ -18,6 +18,18 @@ if ! command -v wrangler >/dev/null 2>&1; then
   exit 1
 fi
 
+# Only what's on GitHub's main ships, so production can always be traced to a
+# pushed commit.
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "Not deploying: there are uncommitted changes. Commit and push them first."
+  exit 1
+fi
+git fetch -q origin main
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  echo "Not deploying: this commit isn't the latest on GitHub's main. Push (or pull) first."
+  exit 1
+fi
+
 # Speed gate: a slower page doesn't ship. See check.py.
 ./check.py
 
@@ -25,7 +37,7 @@ fi
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
 
-VERSION=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
+VERSION=$(git rev-parse --short HEAD)
 
 ./build.py "$BUILD"
 
@@ -37,3 +49,6 @@ echo "Deploying version: $VERSION"
 wrangler pages deploy "$BUILD" \
   --project-name="$PROJECT_NAME" \
   --branch="$BRANCH"
+
+# Prove the live site is this build, not an older or mixed copy.
+./verify.sh --wait

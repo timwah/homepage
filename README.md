@@ -113,11 +113,16 @@ If anything breaks:
 
 ## Deploying updates
 
-After the initial setup, use the bundled script:
+After the initial setup, commit, push to `main`, then use the bundled script:
 
 ```bash
+git push origin main
 ./deploy.sh
 ```
+
+It refuses uncommitted or unpushed changes, and finishes by comparing every
+live file with the build. To ask "is production current?" at any time, run
+`./verify.sh`.
 
 One-time prerequisites:
 
