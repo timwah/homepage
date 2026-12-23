@@ -191,17 +191,26 @@ function bootstrap() {
     sessionStorage.setItem('torusStart', startTime);
   } catch { /* storage blocked: just start from the opening pose */ }
 
-  function loop() {
+  let lastFrame = null;
+
+  // Runs once per display refresh, uncapped. All motion is based on time,
+  // not frames, so it moves at the same speed at 60 Hz and 120 Hz.
+  function loop(now) {
     rafId = null;
     if (!visible) return;
+
+    // Seconds since the last frame; capped so a stall can't cause a jump.
+    const dt = lastFrame === null ? 0 : Math.min((now - lastFrame) / 1000, 0.1);
+    lastFrame = now;
 
     const t = (Date.now() - startTime) / 1000;
     const linearAngle = (t / 420) * Math.PI * 2;
     const eased = Math.sin(t / 45 * Math.PI * 2) * 0.06;
     const rotY = baseRotY + linearAngle + eased;
 
-    currentX += (targetX - currentX) * 0.05;
-    currentY += (targetY - currentY) * 0.05;
+    const ease = 1 - Math.exp(-3.1 * dt); // same formula as three.js damp()
+    currentX += (targetX - currentX) * ease;
+    currentY += (targetY - currentY) * ease;
 
     // preview.html sets window.torusTurn to scrub the spin; unset on the site.
     drawFrame(baseRotX, window.torusTurn ?? rotY, basePosX + currentX, basePosY + currentY);

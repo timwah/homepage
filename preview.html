@@ -45,7 +45,7 @@
       cursor: pointer;
     }
     button[aria-pressed="true"] { background: #ededed; color: #0a0a0a; }
-    #note, #angle { opacity: 0.7; margin-left: 6px; }
+    #note, #angle, #fps { opacity: 0.7; margin-left: 6px; }
     #rotate { margin-left: auto; }
     main { position: relative; flex: 1; min-height: 0; }
     /* visibility, not display: a display:none frame has zero size, which
@@ -75,6 +75,7 @@
     <button data-view="phone">Phone</button>
     <button data-view="desk">Desktop</button>
     <span id="note"></span>
+    <span id="fps"></span>
     <span id="angle" role="status"></span>
     <button id="rotate" aria-pressed="false">Rotate</button>
     <button id="restart">Restart</button>
@@ -102,6 +103,20 @@
       sessionStorage.removeItem('torusStart');
       for (const v in views) document.getElementById(v).contentWindow.location.reload();
     }
+
+    // ── Frame rate this browser and display actually deliver ────
+    let frames = 0;
+    let since = performance.now();
+    function countFrame(now) {
+      frames++;
+      if (now - since >= 1000) {
+        document.getElementById('fps').textContent = `${Math.round(frames * 1000 / (now - since))} fps`;
+        frames = 0;
+        since = now;
+      }
+      requestAnimationFrame(countFrame);
+    }
+    requestAnimationFrame(countFrame);
 
     // ── Rotate by hand, on the one axis the torus spins on ──────
     const OPENING = 168; // degrees; baseRotY in script.js

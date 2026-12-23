@@ -7,8 +7,8 @@ const ASSETS = [
   '/',
   '/script.js',
   '/favicon.svg',
-  '/jbm.woff2',
-  '/jbm-italic.woff2',
+  '/atkinson.woff2',
+  '/atkinson-italic.woff2',
 ];
 
 self.addEventListener('install', (e) => {

@@ -4,6 +4,8 @@
   ./check.py           everything (about a minute)
   ./check.py --quick   file checks only (instant)
 
+Both look at the minified copy build.py makes, which is what ships.
+
 1. File checks: size budgets, and nothing that delays the first paint.
 2. Lighthouse, simulated mid-range phone on slow 4G: median of three runs.
    Fails on how soon content shows and whether it moves. CPU time and the
@@ -20,14 +22,15 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 from html.parser import HTMLParser
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from build import build
 
 # Bytes over the wire (gzip for text; fonts are already compressed).
-BUDGETS = {"html": 3_500, "js": 5_000, "fonts": 20_000, "total": 28_000}
+BUDGETS = {"html": 3_500, "js": 3_000, "fonts": 20_000, "total": 24_000}
 
 RUNS = 3
 # Lighthouse audit: (limit, blocks?)
@@ -90,9 +93,9 @@ def wire_size(path):
     return len(data) if path.suffix in (".woff2", ".png") else len(gzip.compress(data))
 
 
-def check_files():
+def check_files(site):
     print("Files")
-    html = (ROOT / "index.html").read_text()
+    html = (site / "index.html").read_text()
     page = Page()
     page.feed(html)
     css_urls = re.findall(r"url\(\s*['\"]?([^'\")]+)", html)
@@ -101,7 +104,7 @@ def check_files():
 
     external = [u for u in loads if re.match(r"(https?:)?//", u)]
     local = [u.lstrip("/") for u in loads if u not in external and not u.startswith("data:")]
-    script = (ROOT / "script.js").read_text()
+    script = (site / "script.js").read_text()
     if re.search(r"\bimport\b[\s(]|\bfetch\(|XMLHttpRequest|https?://", script):
         external.append("a request or import in script.js")
     report(not external, "nothing loaded from elsewhere" + "".join(f": {u}" for u in external))
@@ -111,18 +114,17 @@ def check_files():
     report(not page.blocking, "nothing blocks the first paint" + "".join(f": {b}" for b in page.blocking))
 
     faces = re.findall(r"@font-face\s*{[^}]*}", html)
-    report(all("font-display: swap" in f for f in faces), "text shows before its font loads")
+    report(all(re.search(r"font-display:\s*swap", f) for f in faces), "text shows before its font loads")
     fonts = {u for u in local if u.endswith(".woff2")}
     report(fonts <= page.preloads, "fonts are preloaded")
 
-    deployed = (ROOT / "deploy.sh").read_text()
-    lost = [u for u in local if not (ROOT / u).is_file() or not re.search(rf"\s{re.escape(u)}\s", deployed)]
-    report(not lost, "every file it needs exists and is deployed" + "".join(f": {u}" for u in lost))
+    lost = [u for u in local if not (site / u).is_file()]
+    report(not lost, "every file it needs is published" + "".join(f": {u}" for u in lost))
 
-    sizes = {"html": wire_size(ROOT / "index.html"), "js": 0, "fonts": 0, "total": 0}
+    sizes = {"html": wire_size(site / "index.html"), "js": 0, "fonts": 0, "total": 0}
     for u in local:
-        if (ROOT / u).is_file():
-            size = wire_size(ROOT / u)
+        if (site / u).is_file():
+            size = wire_size(site / u)
             sizes["total"] += size
             if u.endswith(".js"):
                 sizes["js"] += size
@@ -168,9 +170,9 @@ def lighthouse(url):
     return result
 
 
-def check_lighthouse():
+def check_lighthouse(site):
     print(f"\nLighthouse, simulated phone, median of {RUNS}")
-    handler = functools.partial(GzipHandler, directory=str(ROOT))
+    handler = functools.partial(GzipHandler, directory=str(site))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -193,8 +195,11 @@ def check_lighthouse():
 if __name__ == "__main__":
     if set(sys.argv[1:]) - {"--quick"}:
         sys.exit(__doc__)
-    check_files()
-    if "--quick" not in sys.argv:
-        check_lighthouse()
+    with tempfile.TemporaryDirectory() as out:
+        site = Path(out)
+        build(site)
+        check_files(site)
+        if "--quick" not in sys.argv:
+            check_lighthouse(site)
     print(f"\n{len(failures)} failed." if failures else "\nAll good.")
     sys.exit(bool(failures))

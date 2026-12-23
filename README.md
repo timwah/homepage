@@ -1,7 +1,7 @@
 # timrobles.xyz
 
 Single-page personal site, served as static assets via Cloudflare Pages.
-No build step.
+No build step to develop; publishing minifies a copy.
 
 ## Files
 
@@ -9,8 +9,8 @@ No build step.
   and preload/modulepreload hints. CSS edits happen inside `<style>`.
 - `script.js` — raw WebGL wireframe torus (~9 KB, no library).
   Procedural torus geometry, hand-written shaders, manual matrix math.
-- `jbm.woff2` / `jbm-italic.woff2` — self-hosted JetBrains Mono
-  (Latin subset, variable weight). Eliminates the Google Fonts round-trip.
+- `atkinson.woff2` / `atkinson-italic.woff2` — self-hosted Atkinson
+  Hyperlegible Next, built by `subset_fonts.py`. No Google Fonts round-trip.
 - `favicon.svg` — wireframe torus, accent-colored.
 - `_headers` — Cloudflare Pages cache + security headers.
 - `robots.txt` — explicit allow.
@@ -20,8 +20,8 @@ No build step.
 ### Swap copy
 
 All visible text lives in `index.html` inside `<main>`:
-- Name and tagline → `<header>`.
-- Each `<section>` is one block (Currently / Projects / Find me).
+- Name, LinkedIn and GitHub links → `<header>`.
+- Each `<section>` is one block (Currently / Projects).
 
 The `<meta name="description">` / `og:*` / `twitter:*` tags and the
 JSON-LD `<script type="application/ld+json">` block in `<head>` should
@@ -61,7 +61,7 @@ Optimizations applied:
 - `_headers` sets immutable 1-year cache on woff2 fonts, short cache on
   HTML so updates propagate quickly
 
-Total transfer is about 26 KB, all from the same origin. `./check.py`
+Total transfer is about 21 KB, all from the same origin. `./check.py`
 enforces size and load-time limits, and `deploy.sh` won't ship a page that
 fails it.
 
@@ -81,8 +81,8 @@ Steps:
 3. Project name: "timrobles-home" (or similar). This becomes the
    default subdomain: timrobles-home.pages.dev.
 
-4. Drag the folder containing index.html, script.js, the woff2 fonts,
-   favicon.svg, _headers, and robots.txt into the upload area.
+4. Run `mkdir -p /tmp/site && ./build.py /tmp/site`, then drag that
+   folder into the upload area.
    Click "Deploy site".
 
 5. Wait ~30 seconds for the deploy to finish. Verify the site looks

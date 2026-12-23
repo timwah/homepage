@@ -1,85 +1,85 @@
 #!/usr/bin/env python3
 """
-Subset JetBrains Mono woff2 files to only the characters actually used
-on the page, plus a safety margin of common alphanumerics + punctuation.
+Build atkinson.woff2 and atkinson-italic.woff2: Atkinson Hyperlegible Next
+from Google Fonts, cut down to the weights and characters the page uses
+plus a safety margin of common alphanumerics + punctuation.
 
+Needs fontTools:  pip install fonttools brotli
 Run from the project root:  ./subset_fonts.py
-Overwrites jbm.woff2 and jbm-italic.woff2 in place.
 
-The originals can be re-downloaded with:
-  curl -o jbm.woff2 \
-    "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwgknk-4.woff2"
-  curl -o jbm-italic.woff2 \
-    "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbp2o-flEEny0FZhsfKu5WU4xD-IQ-PuZJJXxfpAO-LfjGbsVNLG7DGdF6OZ1PswAMgseyXFw.woff2"
+If the output changes, rename the files (here and wherever they're
+referenced): they're served with a 1-year immutable cache.
 """
-import os
+import html
 import re
+import urllib.request
 from pathlib import Path
 
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
 ROOT = Path(__file__).parent
+FAMILY = "Atkinson+Hyperlegible+Next"
 
-# Safety margin so small copy tweaks don't break — full alphanumerics
-# plus common punctuation we might reach for. ~95 chars.
+# Upright covers a weight range; italic is only ever used at 400.
+FONTS = {
+    "atkinson.woff2": (f"{FAMILY}:wght@400..500", (400, 500)),
+    "atkinson-italic.woff2": (f"{FAMILY}:ital,wght@1,400", 400),
+}
+
+# Safety margin so small copy tweaks don't break.
 SAFETY_CHARS = (
     " "
     "0123456789"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
-    ".,;:!?'\"()[]{}<>/\\-_=+*~`^#$%&@"
-    "—–·…©®™"  # em/en dash, middle dot, ellipsis, copyright marks
+    ".,;:!?'\"()/-&@%+#$"
+    "—–·…’‘“”"
 )
 
-
-def chars_in_html(html_path: Path) -> set[str]:
-    """Pull every character that ends up in user-visible text."""
-    html = html_path.read_text()
-    html = re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.S)
-    html = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S)
-    html = re.sub(r"<!--.*?-->", "", html, flags=re.S)
-    text = re.sub(r"<[^>]+>", "", html)
-    text = (text
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&nbsp;", " ")
-            .replace("&quot;", '"'))
-    return set(text)
+# Google serves woff2 only to browsers it recognises.
+USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
 
 
-def subset(src: Path, dst: Path, text: str) -> None:
+def fetch(url: str) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    return urllib.request.urlopen(request, timeout=30).read()
+
+
+def page_chars() -> set[str]:
+    """Every character in the page's visible text."""
+    page = (ROOT / "index.html").read_text()
+    page = re.sub(r"(?s)<(script|style)\b[^>]*>.*?</\1>|<!--.*?-->", "", page)
+    return set(html.unescape(re.sub(r"<[^>]+>", "", page)))
+
+
+def build(name: str, query: str, weight, text: str) -> None:
+    css = fetch(f"https://fonts.googleapis.com/css2?family={query}").decode()
+    url = re.search(r"/\* latin \*/.*?url\((https:[^)]+)\)", css, re.S)[1]
+    path = ROOT / name
+    path.write_bytes(fetch(url))
+
+    font = TTFont(path)
+    if "fvar" in font:
+        font = instancer.instantiateVariableFont(font, {"wght": weight})
     options = Options()
-    options.flavor = "woff2"
-    options.with_zopfli = True
-    options.desubroutinize = True
-    options.hinting = False  # screen-rendered mono doesn't need TrueType hinting
-    options.layout_features = ["kern", "liga"]  # bare minimum OT features
-    options.drop_tables = ["STAT", "gasp"]  # axis-summary and grid-fit tables we don't use
-    options.name_IDs = ["*"]  # keep all name records (tiny)
-    options.notdef_outline = False
-
-    font = TTFont(str(src))
-    s = Subsetter(options=options)
-    s.populate(text=text)
-    s.subset(font)
+    options.hinting = False
+    options.layout_features = ["kern", "liga"]
+    options.name_IDs = []
+    subsetter = Subsetter(options)
+    subsetter.populate(text=text)
+    subsetter.subset(font)
     font.flavor = "woff2"
-    font.save(str(dst))
+    font.save(path)
+    print(f"  {name}: {path.stat().st_size:,} bytes")
 
 
 def main() -> None:
-    used = chars_in_html(ROOT / "index.html")
-    combined = "".join(sorted(used | set(SAFETY_CHARS)))
-    print(f"Subsetting to {len(combined)} chars: {combined!r}")
-
-    for name in ("jbm.woff2", "jbm-italic.woff2"):
-        path = ROOT / name
-        before = path.stat().st_size
-        subset(path, path, combined)
-        after = path.stat().st_size
-        print(f"  {name}: {before:>6,} → {after:>6,} bytes "
-              f"(-{100 * (before - after) / before:.1f}%)")
+    text = "".join(sorted(page_chars() | set(SAFETY_CHARS)))
+    print(f"{len(text)} characters")
+    for name, (query, weight) in FONTS.items():
+        build(name, query, weight, text)
 
 
 if __name__ == "__main__":

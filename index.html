@@ -26,26 +26,35 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
-  <link rel="preload" as="font" type="font/woff2" href="jbm.woff2" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="jbm-italic.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="atkinson.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="atkinson-italic.woff2" crossorigin>
   <link rel="modulepreload" href="script.js">
 
   <style>
     @font-face {
-      font-family: 'JetBrains Mono';
+      font-family: 'Atkinson';
       font-style: normal;
       font-weight: 400 500;
       font-display: swap;
-      src: url('jbm.woff2') format('woff2');
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      src: url('atkinson.woff2') format('woff2');
     }
     @font-face {
-      font-family: 'JetBrains Mono';
+      font-family: 'Atkinson';
       font-style: italic;
-      font-weight: 400 500;
+      font-weight: 400;
       font-display: swap;
-      src: url('jbm-italic.woff2') format('woff2');
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      src: url('atkinson-italic.woff2') format('woff2');
+    }
+    /* Arial scaled to Atkinson's proportions, so text doesn't move when
+       the real font arrives. */
+    @font-face {
+      font-family: 'Atkinson Fallback';
+      font-display: swap;
+      src: local('Arial');
+      size-adjust: 99%;
+      ascent-override: 99.4%;
+      descent-override: 31.9%;
+      line-gap-override: 0%;
     }
 
     /* Smooth cross-document transitions in Chrome 126+ — reduces
@@ -62,11 +71,11 @@
     html, body { margin: 0; padding: 0; }
     body {
       background: transparent;
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
-      font-size: 15px;
+      font-family: Atkinson, "Atkinson Fallback", system-ui, sans-serif;
+      font-size: 16px;
       line-height: 1.65;
+      color: #d4d4d8;
       font-weight: 400;
-      letter-spacing: -0.005em;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
       overflow-x: hidden;
@@ -94,23 +103,17 @@
       border-radius: 2px;
     }
 
-    header { margin-bottom: 64px; }
+    header { margin-bottom: 36px; }
     h1 {
-      font-size: 32px;
-      font-weight: 500;
-      line-height: 1.2;
-      letter-spacing: -0.04em;
-      margin: 0 0 12px;
-    }
-    .tagline {
-      font-size: 16px;
+      color: var(--fg);
+      font-size: 34px;
       font-weight: 400;
-      font-style: italic;
-      opacity: 0.7;
-      margin: 0;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
     }
     em { font-style: italic; }
-    section { margin-bottom: 48px; }
+    section { margin-bottom: 28px; }
     section:last-child { margin-bottom: 0; }
     h2 {
       font-size: 12px;
@@ -118,9 +121,9 @@
       text-transform: uppercase;
       letter-spacing: 0.08em;
       opacity: 0.5;
-      margin: 0 0 12px;
+      margin: 0 0 4px;
     }
-    p { margin: 0; font-size: 15px; }
+    p { margin: 0; }
     strong { font-weight: 500; }
     a {
       color: var(--accent);
@@ -139,23 +142,23 @@
 
     .links {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 4px 10px;
+      height: 24px;
+      margin-left: -7px;
     }
     .links a {
-      display: inline-block;
-      padding: 10px 4px;
-      margin: -10px -4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 44px;
+      color: #a1a1aa;
     }
-    .links span { opacity: 0.35; }
+    .links a:hover { color: var(--accent); opacity: 1; }
 
     @media (max-width: 768px) {
       main { padding: 28px 28px; margin: 24px; }
-      h1 { font-size: 26px; }
-      .tagline { font-size: 15px; }
-      header { margin-bottom: 48px; }
-      section { margin-bottom: 40px; }
+      h1 { font-size: 30px; }
     }
     @media (prefers-reduced-motion: reduce) {
       a { transition: none; }
@@ -187,7 +190,7 @@
   <main>
     <header>
       <h1>Tim Robles</h1>
-      <p class="tagline"><em>Data &amp; AI leader</em></p>
+      <p class="links"><a href="https://www.linkedin.com/in/timrobles/" rel="me" aria-label="LinkedIn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.32-.02-3.03-1.85-3.03-1.85 0-2.13 1.44-2.13 2.94v5.66H9.35V9h3.42v1.56h.04a3.8 3.8 0 0 1 3.37-1.85c3.6 0 4.27 2.37 4.27 5.46zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12m1.78 13.02H3.56V9h3.56zM22.22 0H1.78C.8 0 0 .77 0 1.73v20.54C0 23.23.8 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0"/></svg></a><a href="https://github.com/timwah" rel="me" aria-label="GitHub"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.7 4.7 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/></svg></a></p>
     </header>
 
     <section>
@@ -197,16 +200,7 @@
 
     <section>
       <h2>Projects</h2>
-      <p><a href="https://kalshi.com/ideas/profiles/pet.cruise"><strong>Chapi</strong></a> — <em>LLM advisor for Kalshi prediction markets</em>.<br>Production ML rigor: walk-forward CV, leak-proof holdouts, and constrained Bayesian optimization over a versioned strategy registry. Built end-to-end with Claude Code.</p>
-    </section>
-
-    <section>
-      <h2>Find me</h2>
-      <p class="links">
-        <a href="https://www.linkedin.com/in/timrobles/" rel="me">LinkedIn</a>
-        <span aria-hidden="true">·</span>
-        <a href="https://github.com/timwah" rel="me">GitHub</a>
-      </p>
+      <p><a href="https://kalshi.com/ideas/profiles/pet.cruise"><strong>Chapi</strong></a> — <em>Automated trading system for prediction markets</em>.<br>Compares Kalshi prices with sportsbook odds, selects trades with LLMs, and executes them with real money. Strategy changes are validated on held-out data before release. Built end-to-end with Claude Code.</p>
     </section>
   </main>
 
