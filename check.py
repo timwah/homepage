@@ -104,9 +104,9 @@ def check_files(site):
 
     external = [u for u in loads if re.match(r"(https?:)?//", u)]
     local = [u.lstrip("/") for u in loads if u not in external and not u.startswith("data:")]
-    script = (site / "script.js").read_text()
+    script = "".join((site / u).read_text() for u in local if u.endswith(".js") and (site / u).is_file())
     if re.search(r"\bimport\b[\s(]|\bfetch\(|XMLHttpRequest|https?://", script):
-        external.append("a request or import in script.js")
+        external.append("a request or import in a script")
     report(not external, "nothing loaded from elsewhere" + "".join(f": {u}" for u in external))
 
     if "@import" in html:

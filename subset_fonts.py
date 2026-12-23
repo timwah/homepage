@@ -6,9 +6,6 @@ plus a safety margin of common alphanumerics + punctuation.
 
 Needs fontTools:  pip install fonttools brotli
 Run from the project root:  ./subset_fonts.py
-
-If the output changes, rename the files (here and wherever they're
-referenced): they're served with a 1-year immutable cache.
 """
 import html
 import re

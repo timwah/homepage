@@ -4,9 +4,12 @@
   ./build.py OUT_DIR
 
 The sources stay readable and still run as they are (python3 -m http.server);
-only the published copy is minified. deploy.sh publishes this output and
+only the published copy is minified. Scripts and fonts are published as
+assets/NAME.HASH.EXT, so a changed file always has a new address and no cache
+can pair a new page with an old script. deploy.sh publishes this output and
 check.py measures it, so what's checked is what ships.
 """
+import hashlib
 import re
 import shutil
 import subprocess
@@ -23,6 +26,9 @@ FILES = [
     "favicon.svg", "og.png", "apple-touch-icon.png",
     "_headers", "robots.txt",
 ]
+
+# Published under a name made from their contents, and cached for a year.
+HASHED = ["script.js", "atkinson.woff2", "atkinson-italic.woff2"]
 
 
 def esbuild(code, loader, *flags):
@@ -63,6 +69,19 @@ def build(out):
             (out / name).write_text(MINIFY[name]((ROOT / name).read_text()))
         else:
             shutil.copy(ROOT / name, out / name)
+
+    (out / "assets").mkdir()
+    users = [out / "index.html", out / "sw.js"]
+    for name in HASHED:
+        file = out / name
+        digest = hashlib.sha256(file.read_bytes()).hexdigest()[:10]
+        address = f"assets/{file.stem}.{digest}{file.suffix}"
+        file.rename(out / address)
+        for user in users:
+            text = user.read_text()
+            if name not in text:
+                raise SystemExit(f"{user.name} doesn't mention {name}")
+            user.write_text(text.replace(name, address))
 
 
 if __name__ == "__main__":

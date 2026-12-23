@@ -20,8 +20,7 @@ that aren't obvious from the code.
   with the git short hash, so every deploy invalidates the cache.
 - `subset_fonts.py` — builds `atkinson.woff2` / `atkinson-italic.woff2`
   from Google Fonts, cut to the weights and characters used plus a safety
-  margin. Run it if copy adds a character that isn't covered. If the files
-  change, rename them: they're cached for a year.
+  margin. Run it if copy adds a character that isn't covered.
 - `atkinson.woff2` (400–500) / `atkinson-italic.woff2` (400) — self-hosted
   Atkinson Hyperlegible Next.
 - `favicon.svg` — wireframe torus echoing the WebGL form.
@@ -39,7 +38,10 @@ that aren't obvious from the code.
 - `robots.txt` — explicit allow.
 - `build.py` — makes the published copy: comments and spacing stripped from
   the page, scripts and shaders (esbuild, through npx). Its `FILES` list is
-  what ships; add new files there.
+  what ships; add new files there. Scripts and fonts get a content hash in
+  their published name (`HASHED`), so a deploy can't mix a new page with an
+  old script held by Cloudflare or a browser. Never publish one under a fixed
+  name with a long cache.
 - `check.py` — the speed check (see "Speed" below). Not deployed.
 - `deploy.sh` — wrangler-based explicit deploy. Runs `check.py` first and
   stops if it fails.
