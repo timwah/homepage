@@ -42,7 +42,8 @@ that aren't obvious from the code.
   their published name (`HASHED`), so a deploy can't mix a new page with an
   old script held by Cloudflare or a browser. Never publish one under a fixed
   name with a long cache.
-- `check.py` — the speed check (see "Speed" below). Not deployed.
+- `check.py` — the speed and accessibility check (see "Speed" below). Not
+  deployed.
 - `deploy.sh` — wrangler-based explicit deploy. Runs `check.py` first and
   stops if it fails.
 
@@ -83,6 +84,7 @@ calling the change done, and report the result. It enforces:
 - Nothing from another origin, and nothing that blocks the first paint.
 - Lighthouse on a simulated phone (median of 3): first content within
   1.0 s, main content within 1.5 s, no layout shift.
+- Lighthouse accessibility: no failed audit.
 
 Fix causes, not symptoms: prefer a change that removes a whole class of cost
 over shaving bytes. When something gets faster, lower its limit to lock it in.
@@ -130,13 +132,16 @@ project name is `timrobles-home` on Cloudflare account
 - Project copy: no first person. Italic line says what it is; then what it
   does (present-tense verbs), how it's proven, how it's built. Two or three
   short sentences, facts only, no claims about returns.
-- Section labels: 12px uppercase, 0.08em tracking, 50% opacity.
+- Section labels: 12px uppercase, 0.08em tracking, `--muted` gray (same as
+  the icons). Links are `--accent` mixed 25% toward white, so they stay
+  readable with torus lines behind the card.
 - Content card: translucent (rgba(10,10,10,0.6)) with subtle blur,
   faint hairline border.
 - Torus is lines only: never fill it or hide the far side. One light fixed
   in view space tints the lines as they turn; lines facing the viewer are
   stronger, far lines dimmer but still visible. Lines add light where
-  they cross.
+  they cross. Near lines are boosted on sharp screens, where a line is
+  thinner; judge the look at phone and Mac sharpness, not 1x.
 - Torus is anchored upper-left, scaled to feel abstract (extends past
   the viewport edges).
 - Mouse parallax = position offset, NOT rotation. Max ±0.07 world units
@@ -155,4 +160,6 @@ project name is `timrobles-home` on Cloudflare account
 - `prefers-reduced-motion` respected — renders a single static frame.
 - Page is fully readable without JS (text is the primary content; the
   WebGL torus is purely decorative).
-- WCAG AA contrast.
+- WCAG AA contrast, including with torus lines behind the text. `check.py`
+  only tests against the plain card, so re-measure over a full turn if the
+  line strength, card or text colors change.

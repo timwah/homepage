@@ -38,6 +38,7 @@ function bootstrap() {
   const fs = `
     precision mediump float;
     uniform vec4 u_color;
+    uniform float u_near;
     varying vec3 v_normal;
     varying vec3 v_view;
     void main() {
@@ -53,7 +54,7 @@ function bootstrap() {
       c = mix(c, vec3(1.0), 0.5 * spec); // highlights lift toward white
       // Separate near from far: wires on the side facing the viewer are
       // boosted, wires seen through the torus are held back but visible.
-      float a = u_color.a * mix(0.75, 1.45, smoothstep(-0.2, 0.3, dot(n, v)));
+      float a = u_color.a * mix(0.75, u_near, smoothstep(-0.2, 0.3, dot(n, v)));
       // premultiplied alpha for correct compositing with the page background
       gl_FragColor = vec4(min(c, 1.0) * a, a);
     }
@@ -83,6 +84,7 @@ function bootstrap() {
   const uProj = gl.getUniformLocation(prog, 'u_proj');
   const uMV = gl.getUniformLocation(prog, 'u_mv');
   const uColor = gl.getUniformLocation(prog, 'u_color');
+  const uNear = gl.getUniformLocation(prog, 'u_near');
 
   gl.uniform4f(uColor, aR, aG, aB, ALPHA);
 
@@ -109,6 +111,10 @@ function bootstrap() {
     canvas.width = window.innerWidth * dpr;
     canvas.height = window.innerHeight * dpr;
     gl.viewport(0, 0, canvas.width, canvas.height);
+    // Lines are always one canvas pixel wide, so on sharp screens they are
+    // thinner and look dimmer. Boost the near ones to make up for it:
+    // 1.45 on an ordinary screen, 2.6 on a phone or Mac.
+    gl.uniform1f(uNear, 0.3 + 1.15 * dpr);
 
     const aspect = window.innerWidth / window.innerHeight;
     const halfH = CAMERA_Z * Math.tan(FOV / 2);

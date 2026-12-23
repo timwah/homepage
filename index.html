@@ -63,6 +63,7 @@
 
     :root {
       --accent: #7c7cf0;
+      --muted: #a1a1aa;
       --bg: #0a0a0a;
       --fg: #ededed;
     }
@@ -120,20 +121,21 @@
       font-weight: 400;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      opacity: 0.5;
+      color: var(--muted);
       margin: 0 0 4px;
     }
     p { margin: 0; }
     strong { font-weight: 500; }
     a {
       color: var(--accent);
+      /* Lighter than the torus, to stay readable with lines behind it. */
+      color: color-mix(in srgb, var(--accent) 75%, white);
       text-decoration: underline;
       text-decoration-thickness: 1px;
       text-underline-offset: 3px;
       transition: opacity 0.2s ease;
     }
-    strong a, a strong { color: var(--accent); }
-    a:hover { opacity: 0.7; }
+    a:hover { opacity: 0.85; }
     a:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
@@ -152,7 +154,7 @@
       justify-content: center;
       width: 32px;
       height: 44px;
-      color: #a1a1aa;
+      color: var(--muted);
     }
     .links a:hover { color: var(--accent); opacity: 1; }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Speed check. Run after every change; deploy.sh runs it before every deploy.
+"""Speed and accessibility check. Run after every change; deploy.sh runs it before every deploy.
 
   ./check.py           everything (about a minute)
   ./check.py --quick   file checks only (instant)
@@ -10,6 +10,9 @@ Both look at the minified copy build.py makes, which is what ships.
 2. Lighthouse, simulated mid-range phone on slow 4G: median of three runs.
    Fails on how soon content shows and whether it moves. CPU time and the
    overall score depend on how busy this computer is, so they only warn.
+3. Lighthouse accessibility: any failed audit blocks. It judges text against
+   the plain card, not the torus lines behind it, and tools only catch some
+   problems, so passing isn't proof the page is accessible.
 
 Exits non-zero on any failure. Raising a limit is a decision to make the
 page slower: do it on purpose, not to get a change through.
@@ -159,7 +162,7 @@ class GzipHandler(http.server.SimpleHTTPRequestHandler):
 
 def lighthouse(url):
     cmd = ["npx", "-y", "lighthouse@12", url, "--quiet", "--output=json",
-           "--only-categories=performance", "--no-enable-error-reporting",
+           "--only-categories=performance,accessibility", "--no-enable-error-reporting",
            "--chrome-flags=--headless=new"]
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
     if out.returncode:
@@ -190,6 +193,18 @@ def check_lighthouse(site):
         report(value <= limit, f"{runs[0]['audits'][audit]['title']}: {shown}", blocks)
     score = statistics.median(r["categories"]["performance"]["score"] * 100 for r in runs)
     report(score >= MIN_SCORE, f"Score: {score:.0f} (want {MIN_SCORE}+)", blocks=False)
+
+    print("\nAccessibility")
+    a11y = runs[0]["categories"]["accessibility"]
+    audits = [runs[0]["audits"][ref["id"]] for ref in a11y["auditRefs"]]
+    failed = [a for a in audits if a["scoreDisplayMode"] == "error" or (a["score"] is not None and a["score"] < 1)]
+    for a in failed:
+        where = [i["node"]["selector"] for i in a.get("details", {}).get("items", []) if "node" in i]
+        report(False, f"{a['title']} {', '.join(where)}")
+    if a11y["score"] is None:
+        report(False, "Accessibility was not scored")
+    elif not failed:
+        report(True, f"Score: {a11y['score'] * 100:.0f}, no failed audits")
 
 
 if __name__ == "__main__":
