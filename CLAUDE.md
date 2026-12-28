@@ -120,8 +120,10 @@ Deploy to production:
 ```
 
 One-time setup: `npm install -g wrangler && wrangler login`. Pages
-project name is `timrobles-home` on Cloudflare account
-`personal account`.
+project name is `timrobles-home` on Tim's personal Cloudflare account.
+
+This repo is public: no email addresses, private notes or drafts in it, and
+commit with the personal GitHub noreply address, never a work one.
 
 ## Visual + interaction conventions
 
