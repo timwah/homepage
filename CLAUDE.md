@@ -124,6 +124,8 @@ project name is `timrobles-home` on Tim's personal Cloudflare account.
 
 This repo is public: no email addresses, private notes or drafts in it, and
 commit with the personal GitHub noreply address, never a work one.
+A pre-push hook (push-guard) stops a push with a secret or the wrong email;
+a fresh clone needs it installed again.
 
 ## Visual + interaction conventions
 
